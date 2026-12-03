@@ -20,3 +20,21 @@ EXPENSE_CATEGORIES: list[str] = [
 ]
 
 HEADER_WIDTH = 50
+
+SCHEMA = {
+    'id': int,
+    'type': str,
+    'amount': int,
+    'category': str,
+    'description': str,
+    'date': str
+}
+
+REQUIRED_FIELDS = (
+    "id",
+    "type",
+    "amount",
+    "category",
+    "description",
+    "date"
+)

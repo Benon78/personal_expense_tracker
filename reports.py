@@ -1,4 +1,4 @@
-from config import HEADER_WIDTH
+from config import (HEADER_WIDTH, REQUIRED_FIELDS)
 from calculations import (
     calculate_category_totals,
     calculate_total_expenses,
@@ -31,7 +31,7 @@ def display_transaction(transaction: dict) -> None:
     # Display the transaction neatly
     print(f"""
 {'='*HEADER_WIDTH}
-{'TRANSACTION DETAILS':^50}
+{'TRANSACTION DETAILS':^{HEADER_WIDTH}}
 {'='*HEADER_WIDTH}
 Transaction ID : {transaction_id}
 Date           : {transaction_date}
@@ -55,7 +55,7 @@ def display_transactions(transaction_list: list[dict]) -> None:
     """
     print(f"""
 {'='*HEADER_WIDTH}
-{'ALL TRANSACTIONS':^50}
+{'ALL TRANSACTIONS':^{HEADER_WIDTH}}
 {'='*HEADER_WIDTH}
 """)
 
@@ -101,7 +101,7 @@ def display_financial_summary(transaction_list: list[dict]) -> None:
     """
     print(f"""
 {'='*HEADER_WIDTH}
-{'FINANCIAL SUMMARY':^50}
+{'FINANCIAL SUMMARY':^{HEADER_WIDTH}}
 {'='*HEADER_WIDTH}
 """)
 
@@ -131,7 +131,7 @@ def display_expense_analysis(transaction_list: list[dict]) -> None:
     """
     print(f"""
 {'='*HEADER_WIDTH}
-{'EXPENSE ANALYSIS':^50}
+{'EXPENSE ANALYSIS':^{HEADER_WIDTH}}
 {'='*HEADER_WIDTH}
 """)
 
@@ -158,4 +158,97 @@ HIGHEST EXPENSE CATEGORY
     for category, amount in highest_category_expenses.items():
         print(f"{category.capitalize():<19}{amount:>10,}")
 
+    print(f"\n{'='*HEADER_WIDTH}")
+
+# display error transactions
+
+
+def display_validation_errors(errors: list) -> None:
+    """
+    Format and display error for the invalid transactions
+    Args:
+        errors (list): A list of all error
+    Returns:
+        None: Print formatted
+    """
+    print(f"""{'='*HEADER_WIDTH}
+{'DATA VALIDATION FAILED':^{HEADER_WIDTH}}
+{'='*HEADER_WIDTH}
+
+{'Record':<9} {'Transaction ID':<16} {'Field':<14} {'Error'}
+""")
+    for error in errors:
+        transaction_id = error['transaction_id']
+        field = error['field']
+        error_ = error['error']
+        index = error['record_index']
+
+        # Handle missing transaction IDs
+        transaction_id = (
+            str(transaction_id) if transaction_id is not None else 'N/A'
+        )
+
+        print(f"{index:<9} {transaction_id:<16} {field:<14}{error_}")
+
+    print(f"""
+{'='*HEADER_WIDTH}
+""")
+
+
+# display invalid transaction
+def display_invalid_transaction(selected_invalid_transaction: dict) -> None:
+    """
+    Format and display invalid transaction(s) in a table, supporting positive IDs,
+    negative/zero IDs, missing fields, and non-dict records ('N/A').
+    Args:
+        selected_invalid_transaction (dict): A dictionary of the selected invalid transaction, record index and its corresponding ID
+    Returns:
+        None: Format and display invalid transaction 
+    """
+
+    matching_transactions = selected_invalid_transaction['transaction']
+    transaction_errors = selected_invalid_transaction['errors']
+    transaction_id = selected_invalid_transaction['id']
+    label = 'N/A' if transaction_id is None else transaction_id
+    # safely return if no transaction matched the ID
+    if not matching_transactions:
+        print(f"""
+No invalid transaction found in ID: {label}
+{'='*HEADER_WIDTH}
+""")
+        return
+
+    # map errors by field name so we can look up the problem for each row
+    error_by_field = {error['field']: error['error']
+                      for error in transaction_errors}
+
+    print(f"""
+{'='*HEADER_WIDTH}
+{'INVALID TRANSACTION':^{HEADER_WIDTH}}
+{f'TRANSACTION #{label}':^{HEADER_WIDTH}}
+{'='*HEADER_WIDTH}
+
+{'Field':<15} {'Current value':<18} {'Problem'}
+""")
+
+    # loop through matching transactions
+    for transaction in matching_transactions:
+
+        # handle non dictionary records
+        if not isinstance(transaction, dict):
+            problem = error_by_field.get(
+                'transaction', f'Expected a dict, received {type(transaction).__name__}')
+            print(f"""{'Record':<15} {repr(transaction):<18} {problem}""")
+            continue
+
+        for field in REQUIRED_FIELDS:
+            # use repr() make empty space and string clearly visible
+            current_value = (
+                repr(transaction[field])
+                if field in transaction
+                else '<MISSING>')
+
+            # Get the problem  from error_by_field object
+            problem = error_by_field.get(field, 'OK')
+            print(f"""{field:<15} {current_value:<18} {problem}""")
     print(f"\n{'='*HEADER_WIDTH}")
