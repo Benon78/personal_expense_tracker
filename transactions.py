@@ -1,34 +1,46 @@
-from config import(
+from config import (
     INCOME_CATEGORIES,
     EXPENSE_CATEGORIES,
     HEADER_WIDTH
 )
-from validation import(
+from validation import (
     get_valid_category,
     get_description,
     get_positive_amount,
-    get_transaction_date
+    get_transaction_date,
+    get_valid_transaction_type,
+    get_valid_confirmation
 )
+
+from reports import display_replacement_summary
 
 
 # Generate transaction ID
-def generate_transaction_id(transaction_list: list[dict]) -> int:
+def generate_transaction_id(transaction_list: list[object]) -> int:
     """
-    Generate a unique sequential ID based on existing transactions.
+    Generate the next available unique transaction ID.
 
     Args:
-        transaction_list (list[dict]): List of existing transaction dictionaries.
+        transaction_list: Existing transaction records, including potentially malformed records.
 
     Returns:
-        int: 1 if list is empty, otherwise highest existing ID + 1.
+        int: The next available positive transaction ID.
     """
+    existing_ids = {
+        transaction['id']
+        for transaction in transaction_list
+        if(
+            isinstance(transaction, dict)
+            and isinstance(transaction.get('id'), int)
+            and not isinstance(transaction.get('id'), bool)
+            and transaction['id'] > 0
+        )
+    }
 
-    if not transaction_list:
-        return 1
-
-    # Find the highest id among all existing transactions and add 1
-    highest_id = max(transaction["id"] for transaction in transaction_list)
-    return highest_id + 1
+    new_id = 1
+    while new_id in existing_ids:
+        new_id += 1
+    return new_id
 
 # Construct transaction dictionary
 
@@ -51,36 +63,16 @@ def create_transaction(transaction_id: int,
 
     return transaction
 
+# Transaction details collection process
 
-# Transaction creation process
 
-
-def add_transaction(transaction_list: list[dict], transaction_selected: int) -> None:
+def collect_transaction_details(transaction_list: list[dict],transaction_type: str | None = None) -> dict:
     """
-    This is the function that create the transaction process. Income and expense share much of the same processing logic:
-        - Determine transaction type.
-        - Select the appropriate category list
-        - Validate the amount.
-        - Validate category.
-        - Collect description and date.
-        - Generate an ID.
-        - Create a dictionary.
-        - Append it to the transaction list.
+    Handles the CLI interface and collects validated transaction details
     """
-    transaction_types = {
-        1: 'income',
-        2: 'expense'
-    }
-
-    transaction_type = transaction_types[transaction_selected]
-
-    # Print the Transaction header
-    print(f"""
-{'='*HEADER_WIDTH}
-{f'ADD {transaction_type.upper()}':^50}
-{'='*HEADER_WIDTH}
-""")
-
+    if not transaction_type:
+        transaction_type = get_valid_transaction_type()
+    
     # request the transaction amount
     transaction_amount = get_positive_amount()
 
@@ -112,6 +104,43 @@ def add_transaction(transaction_list: list[dict], transaction_selected: int) -> 
         transaction_description=transaction_description,
         transaction_date=transaction_date
     )
+    return transaction_dictionary
+
+# Transaction creation process
+
+
+def add_transaction(transaction_list: list[dict], transaction_selected: int) -> None:
+    """
+    This is the function that create the transaction process. Income and expense share much of the same processing logic:
+        - Determine transaction type.
+        - Select the appropriate category list
+        - Validate the amount.
+        - Validate category.
+        - Collect description and date.
+        - Generate an ID.
+        - Create a dictionary.
+        - Append it to the transaction list.
+    """
+    transaction_types = {
+        1: 'income',
+        2: 'expense'
+    }
+
+    transaction_type = transaction_types[transaction_selected]
+
+    # Print the Transaction header
+    print(f"""
+{'='*HEADER_WIDTH}
+{f'ADD {transaction_type.upper()}':^50}
+{'='*HEADER_WIDTH}
+""")
+
+    transaction_dictionary = collect_transaction_details(
+        transaction_list=transaction_list, transaction_type=transaction_type)
+
+    transaction_id = transaction_dictionary['id']
+    transaction_amount = transaction_dictionary['amount']
+    transaction_category = transaction_dictionary['category']
 
     # Append transaction to transaction list
     transaction_list.append(transaction_dictionary)
@@ -126,3 +155,111 @@ Category: {transaction_category.capitalize()}
 
 {'='*HEADER_WIDTH}
 """)
+
+
+def replace_malformed_record(transaction_list: list[object], record_index: int) -> list[object] | None:
+    """
+    Replace the malformed record and return the updated list. This function will not save the transaction to JSON file directly
+    Args:
+        transaction_list (list[object]): A list of all transactions
+        record_index (int): An original index of the transaction
+    Returns:
+        list[object] | None: Updated transaction list, or None if replacement cannot proceed.
+    """
+    if not transaction_list:
+        print('There are not transactions, please record some transaction!')
+        return
+
+    if record_index <= 0 or record_index > len(transaction_list):
+        print(
+            f'The record index should not be zero, negative number or greater than {len(transaction_list)}')
+        return
+
+    transaction_types = {
+        1: 'income',
+        2: 'expense'
+    }
+    current_value = transaction_list[record_index - 1]
+
+    print(f"""
+{'='*HEADER_WIDTH}
+{'REPLACE MALFORMED RECORD':^{HEADER_WIDTH}}
+{'='*HEADER_WIDTH}
+Record number: {record_index}
+Current value : {repr(current_value)}
+
+Enter replacement transaction details:
+Transaction type:
+""")
+
+    for index, transaction_type in transaction_types.items():
+        print(f"{index}. {transaction_type}")
+
+    selected_transaction_type = get_valid_transaction_type()
+    selected_type = transaction_types[selected_transaction_type]
+    transaction_dictionary = collect_transaction_details(
+        transaction_list=transaction_list, transaction_type=selected_type)
+
+    display_replacement_summary(transaction_dictionary)
+    
+    confirmation = get_valid_confirmation()
+
+    if confirmation == 'y':
+        transaction_list[record_index - 1] = transaction_dictionary
+        print('Record replaced successfully!')
+        print(f"{'='*HEADER_WIDTH}")
+        return transaction_list
+
+    print('Record replacement canceled!')
+    print(f"{'='*HEADER_WIDTH}")
+    return transaction_list
+
+
+def delete_malformed_record(transaction_list: list[object], record_index: int) -> list[object] | None:
+    """
+    Delete the malformed record and return the updated list. This function will not save the transaction to JSON file directly
+    Args:
+        transaction_list (list[object]): A list of all transactions
+        record_index (int): An original index of the transaction
+    Returns:
+        list[object] | None: Updated transaction list, or None if deletion cannot proceed.
+    """
+
+    if not transaction_list:
+        print('There are not transactions, please record some transaction!')
+        return
+
+    if record_index <= 0 or record_index > len(transaction_list):
+        print(
+            f'The record index should not be zero, negative number or greater than {len(transaction_list)}')
+        return
+
+    transaction_list.pop(record_index - 1)
+    print(f"""
+Transaction deleted successfully!
+{'='*HEADER_WIDTH}
+""")
+    return transaction_list
+
+def update_transaction_field(
+    transaction_list: list[object],
+    record_index: int,
+    field: str,
+    corrected_value: object
+) -> list[object] | None:
+    
+    if not transaction_list:
+        print('There are not transactions, please record some transaction!')
+        return
+
+    if record_index <= 0 or record_index > len(transaction_list):
+        print(
+            f'The record index should not be zero, negative number or greater than {len(transaction_list)}')
+        return
+
+    transaction = transaction_list[record_index - 1]
+    transaction[field] = corrected_value
+
+    return transaction_list
+
+

@@ -358,7 +358,7 @@ def select_invalid_transaction(invalid_records: list, errors: list) -> dict:
 
     if not invalid_records:
         raise ValueError('No invalid transactions available for selection')
-    
+
     # Ensure the user sees each selectable number only once
     record_numbers = list(dict.fromkeys(
         record['record_index'] for record in invalid_records))
@@ -386,3 +386,145 @@ def select_invalid_transaction(invalid_records: list, errors: list) -> dict:
         'transaction': selected_transaction,
         'errors': selected_transaction_errors,
     }
+
+
+def get_invalid_field_selector(invalid_fields: list[str]) -> str | None:
+    """Prompt the user to select a field that needs correction"""
+    print(f"""
+SELECT FIELD TO CORRECT
+{'-'*HEADER_WIDTH}
+""")
+
+    for index, field in enumerate(invalid_fields, 1):
+        print(f'{index}. {field.capitalize()}')
+    print(f'0. Cancel and return')
+
+    while True:
+        input_field_number = input('\nSelect a field: ').strip()
+        try:
+            selected_field_number = int(input_field_number)
+
+            if selected_field_number == 0:
+                return None
+            if 1 <= selected_field_number <= len(invalid_fields):
+                selected_field = invalid_fields[selected_field_number - 1]
+                print(f'\nSelected field: {selected_field}')
+                return selected_field
+
+            if len(invalid_fields) == 1:
+                print('Invalid field: Enter a number 1 or (0 to cancel.)')
+            else:
+                print(
+                    f'Invalid field: Enter a number between 1 and {len(invalid_fields)} or (0 to cancel).')
+        except ValueError:
+            print("Invalid input. Enter a whole number.")
+
+
+def get_malformed_record_action() -> int | None:
+    """Get the user's recovery action for a malformed record."""
+    while True:
+        input_recovery_number = input('\nSelect a recovery action: ').strip()
+        try:
+            selected_recovery_number = int(input_recovery_number)
+
+            if selected_recovery_number == 0:
+                return None
+            if selected_recovery_number in (1, 2):
+                return selected_recovery_number
+
+            print(
+                f'Invalid recovery action: Enter a number between 1 and 2 or (0 to cancel).')
+        except ValueError:
+            print("Invalid input. Enter a whole number.")
+
+
+def get_valid_transaction_type() -> int:
+    """Validate the transaction type"""
+    while True:
+        input_selected = input('\nSelect transaction type: ').strip()
+        try:
+            selected_type = int(input_selected)
+            if selected_type in (1, 2):
+                return selected_type
+            print(f"Invalid transaction type: Enter number 1 or 2.")
+        except ValueError:
+            print('Invalid input. Enter a whole number.')
+
+
+def get_valid_confirmation() -> str:
+    """Validate the confirmation from the user"""
+    while True:
+        confirmation_input = input(
+            "\nConfirm replacement? (Y/N): ").strip().lower()
+
+        if confirmation_input == 'y' or confirmation_input == 'n':
+            return confirmation_input
+        print('Invalid input. Enter (Y/N).')
+
+
+def get_corrected_field_value(
+        field: str,
+        transaction: dict,
+        transaction_list: list[object]
+) -> object:
+    """Collecting a valid replacement value based on the selected field"""
+
+    if field == 'amount':
+        # Collect and return a valid positive integer
+        transaction_amount = get_positive_amount()
+        return transaction_amount
+    elif field == 'id':
+        existing_ids = {
+            record['id']
+            for record in transaction_list
+            if (
+                isinstance(record, dict)
+                and record is not transaction
+                and isinstance(record.get('id'), int)
+                and not isinstance(record.get('id'), bool)
+                and record['id'] > 0
+            )
+        }
+
+        new_id = 1
+        while new_id in existing_ids:
+            new_id += 1
+
+        return new_id
+    elif field == 'type':
+        transaction_types = {
+            1: 'income',
+            2: 'expense'
+        }
+        for index, transaction_type in transaction_types.items():
+            print(f"{index}. {transaction_type}")
+
+        selected_transaction_type = get_valid_transaction_type()
+        selected_type = transaction_types[selected_transaction_type]
+
+        return selected_type
+    elif field == 'category':
+        # Collect a category valid for the transaction type
+        # load category
+        categories = INCOME_CATEGORIES if transaction['type'] == 'income' else EXPENSE_CATEGORIES
+
+        print('\nSelect category:')
+        for index, category in enumerate(categories, 1):
+            print(f"{index}. {category}")
+
+        transaction_category = get_valid_category(
+            categories
+        )
+        return transaction_category
+
+    elif field == 'description':
+        # Collect a non-empty description
+        transaction_description = get_description()
+        return transaction_description
+
+    elif field == 'date':
+        # Collect a valid date in YYYY-MM-DD format
+        transaction_date = get_transaction_date()
+        return transaction_date
+    else:
+        raise ValueError(f"Unsupported field for correction: {field}")
