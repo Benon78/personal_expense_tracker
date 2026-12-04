@@ -31,7 +31,7 @@ The main objectives of this project are to:
 ### Implemented Features — Version 1
 
 | Feature | Description |
-|---|---|
+| --- | --- |
 | Transaction Management | Record income and expense transactions. |
 | Transaction Identification | Assign unique IDs to transactions. |
 | Income Categorization | Organize income using predefined categories. |
@@ -104,7 +104,7 @@ The following features are part of the planned development roadmap.
 ## 4. Technology Stack
 
 | Technology | Purpose |
-|---|---|
+| --- | --- |
 | Python 3 | Core application development |
 | JSON | Structured transaction storage |
 | CSV | Transaction import and export |
@@ -146,7 +146,7 @@ personal_expense_tracker/
 ### Module Responsibilities
 
 | Module | Responsibility |
-|---|---|
+| --- | --- |
 | `main.py` | Application entry point, menu management, and coordination of application operations. |
 | `config.py` | Stores application configuration and predefined transaction categories. |
 | `validation.py` | Validates user inputs and stored transaction records. |
@@ -180,7 +180,7 @@ Example:
 ### Transaction Fields
 
 | Field | Data Type | Description |
-|---|---|---|
+| --- | --- | --- |
 | `id` | Integer | Unique transaction identifier. |
 | `type` | String | Transaction type: `income` or `expense`. |
 | `amount` | Integer | Transaction amount. |
@@ -255,7 +255,7 @@ The application is also designed to protect the original stored data during vali
 ## 10. Development Roadmap
 
 | Phase | Development Focus | Status |
-|---|---|---|
+| --- | --- | --- |
 | Phase 1 | Python fundamentals and CLI development | Completed |
 | Phase 2 | Transaction management and financial calculations | Completed |
 | Phase 3 | Modular application architecture | Completed |
