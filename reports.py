@@ -252,3 +252,27 @@ No invalid transaction found in ID: {label}
             problem = error_by_field.get(field, 'OK')
             print(f"""{field:<15} {current_value:<18} {problem}""")
     print(f"\n{'='*HEADER_WIDTH}")
+
+# display replacement summary
+def display_replacement_summary(transaction_dictionary: dict) -> None:
+    """Display the replacement summary"""
+
+    transaction_type = transaction_dictionary['type']
+    amount = transaction_dictionary['amount']
+    category = transaction_dictionary['category']
+    description = transaction_dictionary['description']
+    date = transaction_dictionary['date']
+    transaction_id = transaction_dictionary['id']
+
+    print(f"""
+{'='*HEADER_WIDTH}
+{'REPLACEMENT SUMMARY':^{HEADER_WIDTH}}    
+{'='*HEADER_WIDTH}
+Transaction type: {transaction_type}
+Amount          : {amount:,}
+Category        : {category}
+Description     : {description}
+Date            : {date}
+Transaction ID  : {transaction_id}
+{'='*HEADER_WIDTH}
+""")

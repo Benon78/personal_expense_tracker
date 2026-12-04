@@ -259,9 +259,9 @@ The application is also designed to protect the original stored data during vali
 | Phase 1 | Python fundamentals and CLI development | Completed |
 | Phase 2 | Transaction management and financial calculations | Completed |
 | Phase 3 | Modular application architecture | Completed |
-| Phase 4 | JSON persistence | In progress |
-| Phase 5 | Data validation and integrity | In progress |
-| Phase 6 | Invalid transaction recovery | Planned |
+| Phase 4 | JSON persistence | Completed |
+| Phase 5 | Data validation and integrity | Completed |
+| Phase 6 | Invalid transaction recovery | Completed |
 | Phase 7 | CSV import and export | Planned |
 | Phase 8 | Date filtering and monthly analysis | Planned |
 | Phase 9 | Automated testing with pytest | Planned |

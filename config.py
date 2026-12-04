@@ -16,7 +16,7 @@ EXPENSE_CATEGORIES: list[str] = [
     'education',
     'shopping',
     'entertainment',
-    'other'
+    'others'
 ]
 
 HEADER_WIDTH = 50
